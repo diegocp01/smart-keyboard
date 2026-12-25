@@ -2,11 +2,14 @@ import Foundation
 
 /// Everything you are likely to want to change lives here.
 enum Settings {
-    /// Used by Proofread and Rewrite. Try "gpt-6.1-terra" or "gpt-6.2-sol" for stronger, pricier edits.
-    static let textModel = "gpt-6-luna"
+    /// Used by Proofread and Rewrite. "gpt-6-luna" is a cheaper option.
+    static let textModel = "gpt-6.3-astra"
 
-    /// "none" is the fastest. gpt-6.2-sol and gpt-6.3-astra need at least "low".
-    static let reasoningEffort = "none"
+    /// "fast" costs twice the standard price. Use "default" for standard speed and price.
+    static let serviceTier = "fast"
+
+    /// "low" is the quickest that gpt-6.3-astra allows. gpt-6-luna also takes "none".
+    static let reasoningEffort = "low"
 
     /// Used by the mic button.
     static let speechModel = "gpt-transcribe"

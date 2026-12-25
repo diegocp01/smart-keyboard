@@ -110,6 +110,8 @@ final class OpenAIClientTests: XCTestCase {
         XCTAssertEqual(request.value(forHTTPHeaderField: "Authorization"), "Bearer test-key")
         let body = try XCTUnwrap(JSONSerialization.jsonObject(with: XCTUnwrap(request.httpBody)) as? [String: Any])
         XCTAssertEqual(body["model"] as? String, Settings.textModel)
+        XCTAssertEqual(body["service_tier"] as? String, "fast")
+        XCTAssertEqual((body["reasoning"] as? [String: String])?["effort"], "low")
         XCTAssertEqual(body["store"] as? Bool, false)
         XCTAssertEqual(body["input"] as? String, "<text>\nhelo\n</text>")
     }

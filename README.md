@@ -51,7 +51,7 @@ If Xcode says the bundle ID is taken, add `BUNDLE_ID = com.yourname.SmartKeyboar
 
 ## Change the models or prompts
 
-Everything is in [`Shared/Settings.swift`](Shared/Settings.swift). Defaults: `gpt-6-luna` for text and `gpt-transcribe` for speech.
+Everything is in [`Shared/Settings.swift`](Shared/Settings.swift). Defaults: `gpt-6.3-astra` in Fast mode for text and `gpt-transcribe` for speech.
 
 ## Project layout
 

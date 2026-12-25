@@ -34,6 +34,7 @@ struct OpenAIClient {
             "model": Settings.textModel,
             "instructions": action.instructions,
             "input": "<text>\n\(text)\n</text>",
+            "service_tier": Settings.serviceTier,
             "reasoning": ["effort": Settings.reasoningEffort],
             "store": false,
         ])
