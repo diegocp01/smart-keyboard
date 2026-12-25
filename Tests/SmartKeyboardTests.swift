@@ -190,6 +190,29 @@ final class TypingTests: XCTestCase {
         XCTAssertFalse(KeyboardViewController.startsSentence(after: "Hi."))
     }
 
+    /// Apple's own sizes, measured on an unfolded iPhone Duo. iOS insets this keyboard by 7 points on each side.
+    func testKeysMatchAppleOnUnfoldedDuo() throws {
+        let view = KeysView(frame: CGRect(x: 0, y: 0, width: 655, height: KeyMetrics.unfoldedTall.totalHeight))
+        view.metrics = .fitting(width: 655, isShort: false)
+        view.showsGlobe = true
+        view.layoutIfNeeded()
+        func check(_ key: Key, x: CGFloat, width: CGFloat, line: UInt = #line) throws {
+            let frame = try XCTUnwrap(view.frame(of: key), line: line)
+            XCTAssertEqual(frame.minX + 7, x, accuracy: 1.5, line: line)
+            XCTAssertEqual(frame.width, width, accuracy: 1.5, line: line)
+            XCTAssertEqual(frame.height, 49.2, accuracy: 0.5, line: line)
+        }
+        try check(.character("q"), x: 18, width: 55)
+        try check(.character("p"), x: 596, width: 55)
+        try check(.character("a"), x: 50, width: 55)
+        try check(.shift, x: 18, width: 74)
+        try check(.character("z"), x: 114, width: 55)
+        try check(.delete, x: 577, width: 74)
+        try check(.page(.numbers), x: 18, width: 51)
+        try check(.globe, x: 78, width: 51)
+        try check(.enter, x: 570, width: 81)
+    }
+
     func testEveryPageHasTheEssentialKeys() {
         for page in [KeyPage.letters, .numbers, .symbols] {
             let keys = KeyLayout.rows(page: page, showsGlobe: true, extras: []).joined()

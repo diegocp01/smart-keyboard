@@ -47,6 +47,18 @@ final class KeyboardUITests: XCTestCase {
         snap("typed")
         let typed = field.value as? String ?? ""
         XCTAssertTrue(typed.contains("the "), "Got: \(typed)")
+
+        // Hold space and slide left: the cursor must move without typing a space.
+        let space = app.keys["space"].firstMatch
+        let start = space.coordinate(withNormalizedOffset: CGVector(dx: 0.8, dy: 0.5))
+        start.press(forDuration: 1, thenDragTo: start.withOffset(CGVector(dx: -100, dy: 0)))
+        XCTAssertEqual(field.value as? String, typed, "Moving the cursor must not change the text")
+        app.keys["z"].firstMatch.tap()
+        snap("cursor-moved")
+        let moved = field.value as? String ?? ""
+        XCTAssertTrue(moved.contains("z") && !moved.hasSuffix("z"), "Got: \(moved)")
+        app.keys["delete"].firstMatch.tap()
+
         app.keys["123"].firstMatch.tap()
         snap("numbers")
 

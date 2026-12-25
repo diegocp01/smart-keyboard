@@ -79,8 +79,11 @@ final class KeyboardViewController: UIInputViewController {
         super.viewWillLayoutSubviews()
         keys.showsGlobe = needsInputModeSwitchKey
         let isLandscape = traitCollection.verticalSizeClass == .compact
-        toolbarHeight?.constant = isLandscape ? 40 : 46
-        heightConstraint?.constant = isLandscape ? 200 : 262
+        let metrics = KeyMetrics.fitting(width: view.bounds.width, isShort: isLandscape)
+        let toolbarSize: CGFloat = isLandscape ? 40 : 46
+        keys.metrics = metrics
+        toolbarHeight?.constant = toolbarSize
+        heightConstraint?.constant = toolbarSize + metrics.totalHeight
     }
 
     override func textDidChange(_ textInput: UITextInput?) {

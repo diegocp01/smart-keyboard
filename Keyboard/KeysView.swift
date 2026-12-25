@@ -20,6 +20,7 @@ final class KeysView: UIView {
     var extras: [String] = [] { didSet { if extras != oldValue { rebuild() } } }
     var returnTitle = "return" { didSet { if returnTitle != oldValue { refreshCaps() } } }
     var isDark = false { didSet { if isDark != oldValue { refreshCaps() } } }
+    var metrics = KeyMetrics.phone { didSet { if metrics != oldValue { refreshCaps(); setNeedsLayout() } } }
 
     /// A real button, because iOS needs its touch events to show the keyboard list.
     let globeButton = UIButton(type: .system)
@@ -33,6 +34,8 @@ final class KeysView: UIView {
         var cap: KeyCap
         var timer: Timer?
         var alternates: [String] = []
+        var startX: CGFloat = 0
+        /// Set while holding space moves the cursor.
         var cursorX: CGFloat?
         var repeats = 0
         init(cap: KeyCap) { self.cap = cap }
@@ -67,22 +70,20 @@ final class KeysView: UIView {
     }
 
     private func refreshCaps() {
-        for cap in rows.joined() { cap.refresh(shift: shift, returnTitle: returnTitle, isDark: isDark) }
+        for cap in rows.joined() { cap.refresh(shift: shift, returnTitle: returnTitle, isDark: isDark, metrics: metrics) }
         popup.isDark = isDark
     }
 
     override func layoutSubviews() {
         super.layoutSubviews()
-        let gap: CGFloat = 6
-        let side: CGFloat = KeyCap.isModern ? 6 : 3
+        let gap = metrics.gap
+        let side = metrics.side
+        let height = metrics.keyHeight
         let width = bounds.width - side * 2
         let unit = (width + gap) / 10
-        let rowHeight = bounds.height / 4
-        let inset = min(5.5, rowHeight * 0.12)
 
         for (index, row) in rows.enumerated() {
-            let y = CGFloat(index) * rowHeight + inset
-            let height = rowHeight - inset * 2
+            let y = metrics.top + CGFloat(index) * (height + metrics.rowGap)
             let widths = keyWidths(for: row, rowIndex: index, unit: unit, gap: gap, total: width)
             let used = widths.reduce(0, +) + gap * CGFloat(row.count - 1)
             let isSpread = index == 2
@@ -102,14 +103,15 @@ final class KeysView: UIView {
         let letter = unit - gap
         if rowIndex < 2 { return row.map { _ in letter } }
         if rowIndex == 2 {
-            let wide = unit * 1.3 - gap / 2
+            let wide = unit * 1.3 - gap
             let middle = page == .letters ? letter : (total - wide * 2 - unit * 0.4 - gap * 6) / 5
             return row.map { $0.key.isCharacter ? middle : wide }
         }
         let fixed = row.map { cap -> CGFloat in
             switch cap.key {
-            case .enter: return unit * 2.4 - gap
-            case .page: return unit * (showsGlobe ? 1.3 : 2.4) - gap
+            case .enter: return unit * metrics.returnUnits - gap
+            case .page: return unit * metrics.smallKeyUnits * (showsGlobe ? 1 : 2) - gap
+            case .globe: return unit * metrics.smallKeyUnits - gap
             case .space: return 0
             default: return unit * 1.1 - gap
             }
@@ -117,6 +119,8 @@ final class KeysView: UIView {
         let space = total - fixed.reduce(0, +) - gap * CGFloat(row.count - 1)
         return zip(row, fixed).map { $0.key == .space ? space : $1 }
     }
+
+    func frame(of key: Key) -> CGRect? { rows.joined().first { $0.key == key }?.frame }
 
     // MARK: Touches
 
@@ -141,6 +145,7 @@ final class KeysView: UIView {
 
     private func begin(_ touch: UITouch, _ cap: KeyCap) {
         let press = Press(cap: cap)
+        press.startX = touch.location(in: self).x
         presses[touch] = press
         cap.isPressed = true
         UIDevice.current.playInputClick()
@@ -166,8 +171,7 @@ final class KeysView: UIView {
         case .space:
             schedule(press, after: 0.4) { [weak self, weak press, weak touch] in
                 guard let self, let press, let touch else { return }
-                press.cursorX = touch.location(in: self).x
-                self.setCursorMode(true)
+                self.startMovingCursor(press, at: touch.location(in: self).x)
             }
         case .enter, .globe:
             break
@@ -184,6 +188,9 @@ final class KeysView: UIView {
                     press.cursorX = start + CGFloat(steps) * 9
                     delegate?.keysView(self, didMoveCursorBy: steps)
                 }
+            } else if press.cap.key == .space {
+                // A clear slide along the space bar starts moving right away, without the hold.
+                if abs(point.x - press.startX) > 24 { startMovingCursor(press, at: point.x) }
             } else if !press.alternates.isEmpty {
                 popup.select(at: convert(point, to: popup))
             } else if press.cap.key.isCharacter, let next = cap(at: point), next !== press.cap, next.key.isCharacter {
@@ -239,9 +246,12 @@ final class KeysView: UIView {
 
     private func schedule(_ press: Press, after delay: TimeInterval, _ action: @escaping @MainActor () -> Void) {
         press.timer?.invalidate()
-        press.timer = Timer.scheduledTimer(withTimeInterval: delay, repeats: false) { _ in
+        let timer = Timer(timeInterval: delay, repeats: false) { _ in
             MainActor.assumeIsolated { action() }
         }
+        // Common modes keep it firing while a finger is down and moving.
+        RunLoop.main.add(timer, forMode: .common)
+        press.timer = timer
     }
 
     private func repeatDelete(_ press: Press) {
@@ -258,6 +268,16 @@ final class KeysView: UIView {
         let isDoubleTap = Date().timeIntervalSince(lastShiftTap) < 0.35
         lastShiftTap = Date()
         if isDoubleTap, shift != .locked { shift = .locked } else { shift = shift == .off ? .on : .off }
+    }
+
+    /// Hold space, then slide left or right, like the iOS keyboard.
+    private func startMovingCursor(_ press: Press, at x: CGFloat) {
+        guard press.cursorX == nil else { return }
+        press.timer?.invalidate()
+        press.cursorX = x
+        press.cap.isPressed = false
+        setCursorMode(true)
+        UIImpactFeedbackGenerator(style: .light).impactOccurred()
     }
 
     private func setCursorMode(_ isOn: Bool) {
@@ -300,7 +320,6 @@ final class KeyCap: UIView {
         self.key = key
         super.init(frame: .zero)
         isUserInteractionEnabled = false
-        layer.cornerRadius = 7
         layer.cornerCurve = .continuous
         layer.shadowColor = UIColor.black.cgColor
         layer.shadowOffset = CGSize(width: 0, height: 1)
@@ -310,12 +329,11 @@ final class KeyCap: UIView {
         label.adjustsFontSizeToFitWidth = true
         label.minimumScaleFactor = 0.6
         icon.contentMode = .center
-        icon.preferredSymbolConfiguration = UIImage.SymbolConfiguration(pointSize: 18, weight: .regular)
         addSubview(label)
         addSubview(icon)
         if key == .space {
             badge.text = "GPT"
-            badge.font = .systemFont(ofSize: 12, weight: .semibold)
+            badge.font = .systemFont(ofSize: 13, weight: .regular, width: .condensed)
             badge.sizeToFit()
             addSubview(badge)
         }
@@ -325,7 +343,9 @@ final class KeyCap: UIView {
 
     required init?(coder: NSCoder) { fatalError("Not used") }
 
-    func refresh(shift: ShiftState, returnTitle: String, isDark: Bool) {
+    func refresh(shift: ShiftState, returnTitle: String, isDark: Bool, metrics: KeyMetrics) {
+        layer.cornerRadius = metrics.radius
+        icon.preferredSymbolConfiguration = UIImage.SymbolConfiguration(pointSize: metrics.iconSize, weight: .regular)
         self.isDark = isDark
         var symbol: String?
         var name: String
@@ -333,7 +353,7 @@ final class KeyCap: UIView {
         case .character(let character):
             name = shift == .off ? character : character.uppercased()
             label.text = name
-            label.font = .systemFont(ofSize: character.count > 1 ? 17 : 23)
+            label.font = .systemFont(ofSize: metrics.letterSize)
         case .shift:
             symbol = shift == .locked ? "capslock.fill" : (shift == .on ? "shift.fill" : "shift")
             name = "shift"
@@ -356,7 +376,7 @@ final class KeyCap: UIView {
         }
         if !key.isCharacter {
             label.text = symbol == nil && key != .globe ? name : nil
-            label.font = .systemFont(ofSize: 16)
+            label.font = .systemFont(ofSize: metrics.labelSize)
         }
         if key == .space, Self.isModern { label.text = nil }
         icon.image = symbol.flatMap { UIImage(systemName: $0) }
@@ -374,15 +394,15 @@ final class KeyCap: UIView {
         let content: UIColor = (isActive && !Self.isModern) || !isDark ? .black : .white
         label.textColor = content
         icon.tintColor = content
-        badge.textColor = content.withAlphaComponent(0.45)
+        badge.textColor = content.withAlphaComponent(0.35)
     }
 
     override func layoutSubviews() {
         super.layoutSubviews()
         label.frame = bounds.insetBy(dx: 2, dy: 0)
         icon.frame = bounds
-        badge.frame.origin = CGPoint(x: bounds.maxX - badge.bounds.width - 9, y: bounds.maxY - badge.bounds.height - 4)
-        layer.shadowPath = UIBezierPath(roundedRect: bounds, cornerRadius: 7).cgPath
+        badge.frame.origin = CGPoint(x: bounds.maxX - badge.bounds.width - 5, y: bounds.maxY - badge.bounds.height - 4)
+        layer.shadowPath = UIBezierPath(roundedRect: bounds, cornerRadius: layer.cornerRadius).cgPath
     }
 }
 
