@@ -19,6 +19,25 @@ enum Settings {
 
     /// Words that are valid in any of these languages are never autocorrected.
     static let spellCheckLanguages = ["en_US", "es"]
+
+    /// Shown while Proofread or Rewrite works, such as "GPT-6.3 Astra low /fast".
+    static var textModelLabel: String {
+        var label = displayName(textModel)
+        if reasoningEffort != "none" { label += " \(reasoningEffort)" }
+        if serviceTier != "default" { label += " /\(serviceTier)" }
+        return label
+    }
+
+    /// Shown while dictating, such as "GPT Transcribe".
+    static var speechModelLabel: String { displayName(speechModel) }
+
+    /// Turns "gpt-6.3-astra" into "GPT-6.3 Astra", so the label always matches the model in use.
+    static func displayName(_ model: String) -> String {
+        model.split(separator: "-").reduce("") { name, part in
+            if name.isEmpty { return part == "gpt" ? "GPT" : String(part) }
+            return name + (part.first!.isNumber ? "-\(part)" : " \(part.prefix(1).uppercased())\(part.dropFirst())")
+        }
+    }
 }
 
 enum TextAction {
@@ -27,8 +46,8 @@ enum TextAction {
 
     var progressTitle: String {
         switch self {
-        case .proofread: return "Proofreading…"
-        case .rewrite: return "Rewriting…"
+        case .proofread: return "Proofreading - \(Settings.textModelLabel)"
+        case .rewrite: return "Rewriting - \(Settings.textModelLabel)"
         }
     }
 
