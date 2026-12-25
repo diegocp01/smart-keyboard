@@ -1,0 +1,61 @@
+name: Build and test
+on:
+  push:
+    branches: [main]
+    paths-ignore: ["**.md"]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: macos-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Start a simulator with the keyboard turned on
+        run: |
+          xcodebuild -version
+          UDID=$(xcrun simctl list devices available -j | python3 -c "
+          import json, sys
+          devices = json.load(sys.stdin)['devices']
+          phones = [d['udid'] for runtime in sorted(devices) if 'iOS' in runtime for d in devices[runtime] if d['name'].startswith('iPhone')]
+          print(phones[-1])")
+          echo "UDID=$UDID" >> "$GITHUB_ENV"
+          xcrun simctl boot "$UDID"
+          xcrun simctl bootstatus "$UDID" -b > /dev/null
+          xcrun simctl spawn "$UDID" defaults write -g AppleKeyboards -array com.diegocp01.SmartKeyboard.keyboard "en_US@sw=QWERTY;hw=Automatic"
+          xcrun simctl spawn "$UDID" defaults write com.apple.keyboard.preferences DidShowContinuousPathIntroduction -bool true
+      - name: Unit tests
+        run: |
+          set -o pipefail
+          xcodebuild test -project SmartKeyboard.xcodeproj -scheme SmartKeyboard -destination "id=$UDID" \
+            -only-testing:SmartKeyboardTests -derivedDataPath build CODE_SIGNING_ALLOWED=YES CODE_SIGN_IDENTITY=- 2>&1 \
+            | grep -E "error:|warning: |Test Case.*(passed|failed)|\*\* |Executed" 
+      - name: Type with the real keyboard
+        run: |
+          set -o pipefail
+          xcodebuild test -project SmartKeyboard.xcodeproj -scheme SmartKeyboard -destination "id=$UDID" \
+            -only-testing:SmartKeyboardUITests -derivedDataPath build -resultBundlePath ui.xcresult CODE_SIGNING_ALLOWED=YES CODE_SIGN_IDENTITY=- 2>&1 \
+            | grep -E "error:|Test Case.*(passed|failed)|\*\* |Executed"
+      - name: Save screenshots
+        if: always()
+        run: xcrun xcresulttool export attachments --path ui.xcresult --output-path screenshots || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: screenshots
+          path: screenshots
+          if-no-files-found: ignore
+      - name: Device build (unsigned)
+        run: |
+          set -o pipefail
+          xcodebuild build -project SmartKeyboard.xcodeproj -scheme SmartKeyboard -configuration Release \
+            -destination generic/platform=iOS -derivedDataPath build-device CODE_SIGNING_ALLOWED=NO 2>&1 \
+            | grep -E "error:|warning: |\*\* "

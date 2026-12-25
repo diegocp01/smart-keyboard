@@ -1,0 +1,6 @@
+// Shared build settings. Your private values go in Secrets.xcconfig (git ignores it).
+OPENAI_API_KEY = YOUR_OPENAI_API_KEY_HERE
+DEVELOPMENT_TEAM =
+BUNDLE_ID = com.diegocp01.SmartKeyboard
+
+#include? "Secrets.xcconfig"
