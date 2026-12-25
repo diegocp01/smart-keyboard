@@ -287,7 +287,7 @@ final class KeyCap: UIView {
     let key: Key
     private let label = UILabel()
     private let icon = UIImageView()
-    /// The small "AI" in the corner of the space bar, where Apple shows the language.
+    /// The small "GPT" in the corner of the space bar, where Apple shows the language.
     private let badge = UILabel()
     private var isDark = false
     private var isActive = false
@@ -314,7 +314,7 @@ final class KeyCap: UIView {
         addSubview(label)
         addSubview(icon)
         if key == .space {
-            badge.text = "AI"
+            badge.text = "GPT"
             badge.font = .systemFont(ofSize: 12, weight: .semibold)
             badge.sizeToFit()
             addSubview(badge)

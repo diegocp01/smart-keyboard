@@ -73,7 +73,7 @@ final class ToolbarView: UIView {
             spinner.startAnimating()
             views = [spinner, label, cancel]
         case .recording(let seconds):
-            label.text = String(format: "Listening %d:%02d", seconds / 60, seconds % 60)
+            label.text = String(format: "Listening %d:%02d", seconds / 60, seconds % 60) + "\n\(Settings.speechModelLabel)"
             views = [cancel, level, label, finish]
         case .message(let text, let canUndo):
             label.text = text

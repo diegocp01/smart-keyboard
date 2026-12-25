@@ -6,7 +6,9 @@ An iPhone keyboard with the usual keys plus three extras, powered by OpenAI:
 - **Rewrite** makes the text clearer and smoother.
 - **Mic** turns speech into text without leaving the app you are in.
 
-<img src="docs/keyboard.jpg" alt="Smart Keyboard with Proofread, Rewrite and mic buttons above the keys" width="300">
+It shows which model is working, such as "Proofreading - GPT-6.3 Astra low /fast".
+
+<img src="docs/keyboard.jpg" alt="Smart Keyboard with Proofread, Rewrite and mic buttons, and the model name shown while proofreading" width="600">
 
 ## Install it on your iPhone
 

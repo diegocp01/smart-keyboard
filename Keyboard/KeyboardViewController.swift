@@ -245,7 +245,7 @@ final class KeyboardViewController: UIInputViewController {
         guard duration > 0.3, loudest > 0.002 else { return show("Didn't hear anything") }
         guard let client = makeClient() else { return }
 
-        toolbar.state = .busy("Transcribing…")
+        toolbar.state = .busy("Transcribing - \(Settings.speechModelLabel)")
         work = Task { [weak self] in
             do {
                 let text = try await client.transcribe(pcm: audio, sampleRate: WebAudioCapture.sampleRate)

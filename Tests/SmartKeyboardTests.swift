@@ -150,6 +150,12 @@ final class OpenAIClientTests: XCTestCase {
         XCTAssertEqual(Array(wav[40..<44]), [0x40, 0x01, 0, 0])
     }
 
+    func testModelLabels() {
+        XCTAssertEqual(Settings.displayName("gpt-6.3-astra"), "GPT-6.3 Astra")
+        XCTAssertEqual(Settings.displayName("gpt-transcribe"), "GPT Transcribe")
+        XCTAssertEqual(TextAction.proofread.progressTitle, "Proofreading - GPT-6.3 Astra low /fast")
+    }
+
     func testPlaceholderIsNotAKey() {
         XCTAssertNil(APIKeyStore.clean("YOUR_OPENAI_API_KEY_HERE"))
         XCTAssertNil(APIKeyStore.clean("  "))

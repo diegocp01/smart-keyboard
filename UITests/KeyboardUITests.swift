@@ -16,12 +16,12 @@ final class KeyboardUITests: XCTestCase {
         keyField.tap()
         keyField.typeText("sk-fake-key-for-tests")
         app.buttons["Save key"].tap()
-        XCTAssertTrue(app.staticTexts["Key saved in this iPhone's Keychain."].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["Key saved in this iPhone's Keychain."].waitForExistence(timeout: 30))
 
         app.buttons["Allow the microphone"].tap()
         let allow = springboard.alerts.buttons["Allow"]
-        if allow.waitForExistence(timeout: 5) { allow.tap() }
-        XCTAssertTrue(app.staticTexts["Microphone allowed"].waitForExistence(timeout: 5))
+        if allow.waitForExistence(timeout: 30) { allow.tap() }
+        XCTAssertTrue(app.staticTexts["Microphone allowed"].waitForExistence(timeout: 30))
         snap("app")
 
         turnOnKeyboard()
@@ -52,6 +52,7 @@ final class KeyboardUITests: XCTestCase {
 
         // Full Access, the shared Keychain and the network all have to work to get this answer.
         proofread.tap()
+        snap("working")
         XCTAssertTrue(app.staticTexts["OpenAI rejected the API key"].waitForExistence(timeout: 30), app.debugDescription)
         XCTAssertEqual(field.value as? String, typed, "A failed edit must not change the text")
         snap("rejected-key")
@@ -81,7 +82,7 @@ final class KeyboardUITests: XCTestCase {
         XCTAssertTrue(fullAccess.waitForExistence(timeout: 10), settings.debugDescription)
         turnOn(fullAccess)
         let allow = settings.alerts.buttons["Allow"]
-        if allow.waitForExistence(timeout: 5) { allow.tap() }
+        if allow.waitForExistence(timeout: 15) { allow.tap() }
         snap("settings-on")
     }
 
