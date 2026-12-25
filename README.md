@@ -6,6 +6,8 @@ An iPhone keyboard with the usual keys plus three extras, powered by OpenAI:
 - **Rewrite** makes the text clearer and smoother.
 - **Mic** turns speech into text without leaving the app you are in.
 
+<img src="docs/keyboard.jpg" alt="Smart Keyboard with Proofread, Rewrite and mic buttons above the keys" width="300">
+
 ## Install it on your iPhone
 
 You need a Mac with Xcode 16 or later, an iPhone on iOS 17 or later, and an [OpenAI API key](https://platform.openai.com/api-keys).
@@ -23,7 +25,7 @@ You need a Mac with Xcode 16 or later, an iPhone on iOS 17 or later, and an [Ope
 3. Open `SmartKeyboard.xcodeproj`. For both **SmartKeyboard** and **SmartKeyboardExtension**, go to Signing & Capabilities and pick your team.
 4. Connect your iPhone, select it at the top of Xcode, and press Run.
 5. In the Smart Keyboard app, tap **Allow the microphone**.
-6. Tap **Open Settings**, then Keyboards. Turn on **Smart Keyboard** and **Allow Full Access**.
+6. Tap **Open Settings**, then Keyboards. If you land on the main page, go to Apps, then Smart Keyboard. Turn on **Smart Keyboard** and **Allow Full Access**.
 7. In any app, hold the globe key and pick **Smart Keyboard**.
 
 With a free Apple account the app stops opening after 7 days, so press Run again. A paid developer account avoids that.
@@ -43,6 +45,8 @@ If Xcode says the bundle ID is taken, add `BUNDLE_ID = com.yourname.SmartKeyboar
 - Text goes to OpenAI only when you tap Proofread or Rewrite, and audio only when you dictate. Requests ask OpenAI not to store the text response.
 - iOS switches to Apple's keyboard in password fields, and some apps, such as banks, block other keyboards.
 - Apple gives keyboards no direct mic access. The mic works through a hidden web view, an unofficial method that a future iOS update could break.
+- Use the mic in the row with Proofread and Rewrite. The mic below the keys belongs to iOS and uses Apple's dictation.
+- For emoji, tap the globe key.
 - Swipe typing and word suggestions are not included, because Apple doesn't share its own with other keyboards.
 
 ## Change the models or prompts

@@ -23,8 +23,8 @@ final class ToolbarView: UIView {
     private let label = UILabel()
     private let level = UIProgressView(progressViewStyle: .default)
     private lazy var proofread = button("Proofread", "text.badge.checkmark") { [weak self] in self?.onProofread?() }
-    private lazy var rewrite = button("Rewrite", "pencil.and.outline") { [weak self] in self?.onRewrite?() }
-    private lazy var mic = button(nil, "mic.fill", label: "Dictate") { [weak self] in self?.onMic?() }
+    private lazy var rewrite = button("Rewrite", "wand.and.stars") { [weak self] in self?.onRewrite?() }
+    private lazy var mic = button(nil, "mic.fill", label: "Voice to text") { [weak self] in self?.onMic?() }
     private lazy var finish = button("Done", "checkmark", tint: .systemRed) { [weak self] in self?.onFinishRecording?() }
     private lazy var cancel = button(nil, "xmark", label: "Cancel") { [weak self] in self?.onCancel?() }
     private lazy var undo = button("Undo", "arrow.uturn.backward") { [weak self] in self?.onUndo?() }
@@ -39,6 +39,7 @@ final class ToolbarView: UIView {
         label.numberOfLines = 2
         label.setContentHuggingPriority(.defaultLow, for: .horizontal)
         label.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
+        spinner.setContentHuggingPriority(.required, for: .horizontal)
         level.progressTintColor = .systemRed
         level.widthAnchor.constraint(equalToConstant: 56).isActive = true
         spacer.setContentHuggingPriority(.init(1), for: .horizontal)
@@ -100,6 +101,7 @@ final class ToolbarView: UIView {
         let button = UIButton(configuration: style, primaryAction: UIAction { _ in action() })
         button.accessibilityLabel = label ?? title
         button.setContentCompressionResistancePriority(.required, for: .horizontal)
+        button.setContentHuggingPriority(.required, for: .horizontal)
         return button
     }
 }

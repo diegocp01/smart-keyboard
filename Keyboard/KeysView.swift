@@ -74,7 +74,7 @@ final class KeysView: UIView {
     override func layoutSubviews() {
         super.layoutSubviews()
         let gap: CGFloat = 6
-        let side: CGFloat = 3
+        let side: CGFloat = KeyCap.isModern ? 6 : 3
         let width = bounds.width - side * 2
         let unit = (width + gap) / 10
         let rowHeight = bounds.height / 4
@@ -281,6 +281,9 @@ final class KeysView: UIView {
 
 /// One key.
 final class KeyCap: UIView {
+    /// From iOS 26, Apple's keys are all one color, have no shadow, and the space bar is blank.
+    static var isModern: Bool { if #available(iOS 26, *) { true } else { false } }
+
     let key: Key
     private let label = UILabel()
     private let icon = UIImageView()
@@ -300,7 +303,7 @@ final class KeyCap: UIView {
         layer.shadowColor = UIColor.black.cgColor
         layer.shadowOffset = CGSize(width: 0, height: 1)
         layer.shadowRadius = 0
-        layer.shadowOpacity = 0.25
+        layer.shadowOpacity = Self.isModern ? 0 : 0.25
         label.textAlignment = .center
         label.adjustsFontSizeToFitWidth = true
         label.minimumScaleFactor = 0.6
@@ -347,6 +350,7 @@ final class KeyCap: UIView {
             label.text = symbol == nil && key != .globe ? name : nil
             label.font = .systemFont(ofSize: 16)
         }
+        if key == .space, Self.isModern { label.text = nil }
         icon.image = symbol.flatMap { UIImage(systemName: $0) }
         isActive = key == .shift && shift != .off
         accessibilityLabel = name
@@ -357,9 +361,9 @@ final class KeyCap: UIView {
     private func updateColor() {
         let plain = isDark ? UIColor(white: 1, alpha: 0.30) : UIColor.white
         let muted = isDark ? UIColor(white: 1, alpha: 0.13) : UIColor(red: 0.67, green: 0.69, blue: 0.74, alpha: 1)
-        let isPlain = key.isCharacter || key == .space
-        backgroundColor = isActive ? .white : (isPlain != (isPressed && !key.isCharacter) ? plain : muted)
-        let content: UIColor = isActive || !isDark ? .black : .white
+        let isPlain = Self.isModern || key.isCharacter || key == .space
+        backgroundColor = isActive && !Self.isModern ? .white : (isPlain != (isPressed && !key.isCharacter) ? plain : muted)
+        let content: UIColor = (isActive && !Self.isModern) || !isDark ? .black : .white
         label.textColor = content
         icon.tintColor = content
     }

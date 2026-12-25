@@ -21,9 +21,14 @@ final class KeyboardViewController: UIInputViewController {
 
     // MARK: Lifecycle
 
+    /// Tells iOS this keyboard has its own mic.
+    override var hasDictationKey: Bool {
+        get { true }
+        set {}
+    }
+
     override func viewDidLoad() {
         super.viewDidLoad()
-        hasDictationKey = true
         for subview in [toolbar, keys] {
             subview.translatesAutoresizingMaskIntoConstraints = false
             view.addSubview(subview)

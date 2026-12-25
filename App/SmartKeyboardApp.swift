@@ -58,7 +58,7 @@ struct SetupView: View {
                 } header: {
                     Text("3. Turn on the keyboard")
                 } footer: {
-                    Text("Tap Keyboards, turn on Smart Keyboard, then turn on Allow Full Access. The keyboard needs it to reach OpenAI and use the mic.")
+                    Text("If you land on the main page, go to Apps, then Smart Keyboard. Tap Keyboards, turn on Smart Keyboard, then turn on Allow Full Access. The keyboard needs it to reach OpenAI and use the mic.")
                 }
 
                 Section {

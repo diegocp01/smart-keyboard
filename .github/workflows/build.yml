@@ -19,7 +19,7 @@ jobs:
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
-      - name: Start a simulator with the keyboard turned on
+      - name: Start a simulator
         run: |
           xcodebuild -version
           UDID=$(xcrun simctl list devices available -j | python3 -c "
@@ -28,22 +28,21 @@ jobs:
           phones = [d['udid'] for runtime in sorted(devices) if 'iOS' in runtime for d in devices[runtime] if d['name'].startswith('iPhone')]
           print(phones[-1])")
           echo "UDID=$UDID" >> "$GITHUB_ENV"
+          defaults write com.apple.iphonesimulator ConnectHardwareKeyboard -bool false
           xcrun simctl boot "$UDID"
           xcrun simctl bootstatus "$UDID" -b > /dev/null
-          xcrun simctl spawn "$UDID" defaults write -g AppleKeyboards -array com.diegocp01.SmartKeyboard.keyboard "en_US@sw=QWERTY;hw=Automatic"
-          xcrun simctl spawn "$UDID" defaults write com.apple.keyboard.preferences DidShowContinuousPathIntroduction -bool true
       - name: Unit tests
         run: |
           set -o pipefail
           xcodebuild test -project SmartKeyboard.xcodeproj -scheme SmartKeyboard -destination "id=$UDID" \
             -only-testing:SmartKeyboardTests -derivedDataPath build CODE_SIGNING_ALLOWED=YES CODE_SIGN_IDENTITY=- 2>&1 \
-            | grep -E "error:|warning: |Test Case.*(passed|failed)|\*\* |Executed" 
-      - name: Type with the real keyboard
+            | grep -E "error:|Test Case.*(passed|failed)|\*\* |Executed"
+      - name: Set up and use the real keyboard
         run: |
           set -o pipefail
           xcodebuild test -project SmartKeyboard.xcodeproj -scheme SmartKeyboard -destination "id=$UDID" \
-            -only-testing:SmartKeyboardUITests -derivedDataPath build -resultBundlePath ui.xcresult CODE_SIGNING_ALLOWED=YES CODE_SIGN_IDENTITY=- 2>&1 \
-            | grep -E "error:|Test Case.*(passed|failed)|\*\* |Executed"
+            -only-testing:SmartKeyboardUITests -derivedDataPath build -resultBundlePath ui.xcresult CODE_SIGNING_ALLOWED=YES CODE_SIGN_IDENTITY=- > ui.log 2>&1 || { grep -vE "^    (cd|export)|^warning" ui.log | tail -150; exit 1; }
+          grep -E "Test Case.*(passed|failed)|DICTATION" ui.log
       - name: Save screenshots
         if: always()
         run: xcrun xcresulttool export attachments --path ui.xcresult --output-path screenshots || true
