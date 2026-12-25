@@ -287,11 +287,13 @@ final class KeyCap: UIView {
     let key: Key
     private let label = UILabel()
     private let icon = UIImageView()
+    /// The small "AI" in the corner of the space bar, where Apple shows the language.
+    private let badge = UILabel()
     private var isDark = false
     private var isActive = false
 
     var isPressed = false { didSet { updateColor() } }
-    var contentAlpha: CGFloat = 1 { didSet { label.alpha = contentAlpha; icon.alpha = contentAlpha } }
+    var contentAlpha: CGFloat = 1 { didSet { [label, icon, badge].forEach { $0.alpha = contentAlpha } } }
     var title: String { label.text ?? "" }
 
     init(key: Key) {
@@ -311,6 +313,12 @@ final class KeyCap: UIView {
         icon.preferredSymbolConfiguration = UIImage.SymbolConfiguration(pointSize: 18, weight: .regular)
         addSubview(label)
         addSubview(icon)
+        if key == .space {
+            badge.text = "AI"
+            badge.font = .systemFont(ofSize: 12, weight: .semibold)
+            badge.sizeToFit()
+            addSubview(badge)
+        }
         isAccessibilityElement = true
         accessibilityTraits = .keyboardKey
     }
@@ -366,12 +374,14 @@ final class KeyCap: UIView {
         let content: UIColor = (isActive && !Self.isModern) || !isDark ? .black : .white
         label.textColor = content
         icon.tintColor = content
+        badge.textColor = content.withAlphaComponent(0.45)
     }
 
     override func layoutSubviews() {
         super.layoutSubviews()
         label.frame = bounds.insetBy(dx: 2, dy: 0)
         icon.frame = bounds
+        badge.frame.origin = CGPoint(x: bounds.maxX - badge.bounds.width - 9, y: bounds.maxY - badge.bounds.height - 4)
         layer.shadowPath = UIBezierPath(roundedRect: bounds, cornerRadius: 7).cgPath
     }
 }
