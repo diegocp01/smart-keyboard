@@ -44,9 +44,10 @@ final class KeyboardUITests: XCTestCase {
 
         // Typing, with autocorrect.
         for key in ["space", "t", "e", "h", "space"] { app.keys[key].firstMatch.tap() }
+        // Slow simulators report the text late, so wait for the autocorrected word.
+        let typed = before + " the "
+        XCTAssertTrue(waitForText(typed, in: field), "Got: \(field.value ?? "nil")")
         snap("typed")
-        let typed = field.value as? String ?? ""
-        XCTAssertTrue(typed.contains("the "), "Got: \(typed)")
 
         // Hold space and slide left: the cursor must move without typing a space.
         let space = app.keys["space"].firstMatch
@@ -54,10 +55,13 @@ final class KeyboardUITests: XCTestCase {
         start.press(forDuration: 1, thenDragTo: start.withOffset(CGVector(dx: -100, dy: 0)))
         XCTAssertEqual(field.value as? String, typed, "Moving the cursor must not change the text")
         app.keys["z"].firstMatch.tap()
+        let hasLetter = expectation(for: NSPredicate(format: "value CONTAINS 'z'"), evaluatedWith: field)
+        wait(for: [hasLetter], timeout: 20)
         snap("cursor-moved")
         let moved = field.value as? String ?? ""
-        XCTAssertTrue(moved.contains("z") && !moved.hasSuffix("z"), "Got: \(moved)")
+        XCTAssertFalse(moved.hasSuffix("z"), "The cursor did not move: \(moved)")
         app.keys["delete"].firstMatch.tap()
+        XCTAssertTrue(waitForText(typed, in: field), "Got: \(field.value ?? "nil")")
 
         app.keys["123"].firstMatch.tap()
         snap("numbers")
@@ -111,6 +115,11 @@ final class KeyboardUITests: XCTestCase {
     private func turnOn(_ toggle: XCUIElement) {
         guard toggle.value as? String != "1" else { return }
         toggle.coordinate(withNormalizedOffset: CGVector(dx: 0.92, dy: 0.5)).tap()
+    }
+
+    private func waitForText(_ text: String, in field: XCUIElement) -> Bool {
+        let matches = XCTNSPredicateExpectation(predicate: NSPredicate(format: "value == %@", text), object: field)
+        return XCTWaiter().wait(for: [matches], timeout: 20) == .completed
     }
 
     private func snap(_ name: String) {
