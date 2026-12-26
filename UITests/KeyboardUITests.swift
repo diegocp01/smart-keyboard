@@ -43,6 +43,7 @@ final class KeyboardUITests: XCTestCase {
         snap("letters")
 
         // Typing, with autocorrect.
+        let before = field.value as? String ?? ""
         for key in ["space", "t", "e", "h", "space"] { app.keys[key].firstMatch.tap() }
         // Slow simulators report the text late, so wait for the autocorrected word.
         let typed = before + " the "
