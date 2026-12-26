@@ -32,8 +32,8 @@ struct KeyMetrics: Equatable {
 
     /// iPhone Duo unfolded, held wide.
     static let unfoldedWide = KeyMetrics(
-        side: 11, gap: 9, rowGap: 11, keyHeight: 43, top: 5.5, bottom: 5.5, radius: 11,
-        letterSize: 24, labelSize: 18, iconSize: 19, smallKeyUnits: 1.25, returnUnits: 2.4
+        side: 10, gap: 10, rowGap: 13, keyHeight: 42.3, top: 5.5, bottom: 3.5, radius: 12,
+        letterSize: 25, labelSize: 18, iconSize: 20, smallKeyUnits: 0.935, returnUnits: 1.4
     )
 
     /// An iPhone on its side, where height is tight.

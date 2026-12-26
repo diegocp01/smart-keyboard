@@ -18,8 +18,7 @@ final class KeysView: UIView {
     var shift = ShiftState.off { didSet { if shift != oldValue { refreshCaps() } } }
     var showsGlobe = false { didSet { if showsGlobe != oldValue { rebuild() } } }
     var extras: [String] = [] { didSet { if extras != oldValue { rebuild() } } }
-    var returnTitle = "return" { didSet { if returnTitle != oldValue { refreshCaps() } } }
-    var isDark = false { didSet { if isDark != oldValue { refreshCaps() } } }
+    var returnKey = ReturnKey.plain { didSet { if returnKey != oldValue { refreshCaps() } } }
     var metrics = KeyMetrics.phone { didSet { if metrics != oldValue { refreshCaps(); setNeedsLayout() } } }
 
     /// A real button, because iOS needs its touch events to show the keyboard list.
@@ -70,8 +69,7 @@ final class KeysView: UIView {
     }
 
     private func refreshCaps() {
-        for cap in rows.joined() { cap.refresh(shift: shift, returnTitle: returnTitle, isDark: isDark, metrics: metrics) }
-        popup.isDark = isDark
+        for cap in rows.joined() { cap.refresh(shift: shift, returnKey: returnKey, metrics: metrics) }
     }
 
     override func layoutSubviews() {
@@ -120,7 +118,7 @@ final class KeysView: UIView {
         return zip(row, fixed).map { $0.key == .space ? space : $1 }
     }
 
-    func frame(of key: Key) -> CGRect? { rows.joined().first { $0.key == key }?.frame }
+    func cap(for key: Key) -> KeyCap? { rows.joined().first { $0.key == key } }
 
     // MARK: Touches
 
@@ -299,6 +297,28 @@ final class KeysView: UIView {
     }
 }
 
+/// What the return key says. Keys that finish something, like search, are blue.
+struct ReturnKey: Equatable {
+    var title: String
+    var symbol: String?
+    var isAction = false
+
+    static let plain = ReturnKey(title: "return", symbol: "return")
+}
+
+/// Colors that follow light and dark mode by themselves, so keys always match the background iOS draws.
+enum KeyColors {
+    static let key = dynamic(light: .white, dark: UIColor(white: 1, alpha: 0.30))
+    static let muted = dynamic(light: UIColor(red: 0.67, green: 0.69, blue: 0.74, alpha: 1), dark: UIColor(white: 1, alpha: 0.13))
+    static let content = dynamic(light: .black, dark: .white)
+    static let badge = dynamic(light: UIColor(white: 0, alpha: 0.25), dark: UIColor(white: 1, alpha: 0.35))
+    static let popup = dynamic(light: .white, dark: UIColor(white: 0.42, alpha: 1))
+
+    private static func dynamic(light: UIColor, dark: UIColor) -> UIColor {
+        UIColor { $0.userInterfaceStyle == .dark ? dark : light }
+    }
+}
+
 /// One key.
 final class KeyCap: UIView {
     /// From iOS 26, Apple's keys are all one color, have no shadow, and the space bar is blank.
@@ -309,8 +329,8 @@ final class KeyCap: UIView {
     private let icon = UIImageView()
     /// The small "GPT" in the corner of the space bar, where Apple shows the language.
     private let badge = UILabel()
-    private var isDark = false
     private var isActive = false
+    private var isAction = false
 
     var isPressed = false { didSet { updateColor() } }
     var contentAlpha: CGFloat = 1 { didSet { [label, icon, badge].forEach { $0.alpha = contentAlpha } } }
@@ -343,10 +363,9 @@ final class KeyCap: UIView {
 
     required init?(coder: NSCoder) { fatalError("Not used") }
 
-    func refresh(shift: ShiftState, returnTitle: String, isDark: Bool, metrics: KeyMetrics) {
+    func refresh(shift: ShiftState, returnKey: ReturnKey, metrics: KeyMetrics) {
         layer.cornerRadius = metrics.radius
         icon.preferredSymbolConfiguration = UIImage.SymbolConfiguration(pointSize: metrics.iconSize, weight: .regular)
-        self.isDark = isDark
         var symbol: String?
         var name: String
         switch key {
@@ -365,8 +384,8 @@ final class KeyCap: UIView {
         case .space:
             name = "space"
         case .enter:
-            name = returnTitle
-            if returnTitle == "return" { symbol = "return" }
+            name = returnKey.title
+            symbol = returnKey.symbol
         case .page(let page):
             name = switch page {
             case .letters: "ABC"
@@ -381,21 +400,34 @@ final class KeyCap: UIView {
         if key == .space, Self.isModern { label.text = nil }
         icon.image = symbol.flatMap { UIImage(systemName: $0) }
         isActive = key == .shift && shift != .off
+        isAction = key == .enter && returnKey.isAction
         accessibilityLabel = name
         isAccessibilityElement = key != .globe
         updateColor()
     }
 
     private func updateColor() {
-        let plain = isDark ? UIColor(white: 1, alpha: 0.30) : UIColor.white
-        let muted = isDark ? UIColor(white: 1, alpha: 0.13) : UIColor(red: 0.67, green: 0.69, blue: 0.74, alpha: 1)
         let isPlain = Self.isModern || key.isCharacter || key == .space
-        backgroundColor = isActive && !Self.isModern ? .white : (isPlain != (isPressed && !key.isCharacter) ? plain : muted)
-        let content: UIColor = (isActive && !Self.isModern) || !isDark ? .black : .white
+        let isSwapped = isPressed && !key.isCharacter
+        if isAction {
+            backgroundColor = isPressed ? KeyColors.key : .systemBlue
+        } else if isActive, !Self.isModern {
+            backgroundColor = .white
+        } else {
+            backgroundColor = isPlain != isSwapped ? KeyColors.key : KeyColors.muted
+        }
+        let content: UIColor
+        if isAction, !isPressed {
+            content = .white
+        } else {
+            content = isActive && !Self.isModern ? .black : KeyColors.content
+        }
         label.textColor = content
         icon.tintColor = content
-        badge.textColor = content.withAlphaComponent(0.35)
+        badge.textColor = KeyColors.badge
     }
+
+    var contentColor: UIColor { label.textColor }
 
     override func layoutSubviews() {
         super.layoutSubviews()
@@ -410,7 +442,6 @@ final class KeyCap: UIView {
 final class KeyPopup: UIView {
     private var labels: [UILabel] = []
     private var selectedIndex = 0
-    var isDark = false
     var selection: String? { labels.indices.contains(selectedIndex) ? labels[selectedIndex].text : nil }
 
     override init(frame: CGRect) {
@@ -433,7 +464,7 @@ final class KeyPopup: UIView {
         let wantedX = options.count == 1 ? key.midX - width / 2 : key.midX - cell / 2
         let x = max(area.minX + 2, min(wantedX, area.maxX - width - 2))
         frame = CGRect(x: x, y: key.minY - height - 3, width: width, height: height)
-        backgroundColor = isDark ? UIColor(white: 0.42, alpha: 1) : .white
+        backgroundColor = KeyColors.popup
         labels = options.enumerated().map { index, text in
             let label = UILabel(frame: CGRect(x: cell * CGFloat(index), y: 0, width: cell, height: height).insetBy(dx: 2, dy: 3))
             label.text = text
@@ -459,7 +490,7 @@ final class KeyPopup: UIView {
         for (position, label) in labels.enumerated() {
             let isOn = labels.count > 1 && position == index
             label.backgroundColor = isOn ? .systemBlue : .clear
-            label.textColor = isOn || isDark ? .white : .black
+            label.textColor = isOn ? .white : KeyColors.content
         }
     }
 }

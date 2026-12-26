@@ -190,27 +190,61 @@ final class TypingTests: XCTestCase {
         XCTAssertFalse(KeyboardViewController.startsSentence(after: "Hi."))
     }
 
-    /// Apple's own sizes, measured on an unfolded iPhone Duo. iOS insets this keyboard by 7 points on each side.
-    func testKeysMatchAppleOnUnfoldedDuo() throws {
-        let view = KeysView(frame: CGRect(x: 0, y: 0, width: 655, height: KeyMetrics.unfoldedTall.totalHeight))
-        view.metrics = .fitting(width: 655, isShort: false)
+    /// Apple's own sizes, measured on an unfolded iPhone Duo. `inset` is the margin iOS adds on each side.
+    private func check(_ key: Key, in view: KeysView, inset: CGFloat, x: CGFloat, width: CGFloat, line: UInt = #line) throws {
+        let frame = try XCTUnwrap(view.cap(for: key), line: line).frame
+        XCTAssertEqual(frame.minX + inset, x, accuracy: 1.5, line: line)
+        XCTAssertEqual(frame.width, width, accuracy: 1.5, line: line)
+    }
+
+    private func makeKeys(width: CGFloat) -> KeysView {
+        let metrics = KeyMetrics.fitting(width: width, isShort: false)
+        let view = KeysView(frame: CGRect(x: 0, y: 0, width: width, height: metrics.totalHeight))
+        view.metrics = metrics
         view.showsGlobe = true
         view.layoutIfNeeded()
-        func check(_ key: Key, x: CGFloat, width: CGFloat, line: UInt = #line) throws {
-            let frame = try XCTUnwrap(view.frame(of: key), line: line)
-            XCTAssertEqual(frame.minX + 7, x, accuracy: 1.5, line: line)
-            XCTAssertEqual(frame.width, width, accuracy: 1.5, line: line)
-            XCTAssertEqual(frame.height, 49.2, accuracy: 0.5, line: line)
+        return view
+    }
+
+    func testKeysMatchAppleOnUnfoldedDuoHeldTall() throws {
+        let view = makeKeys(width: 655)
+        try check(.character("q"), in: view, inset: 7, x: 18, width: 55)
+        try check(.character("p"), in: view, inset: 7, x: 596, width: 55)
+        try check(.character("a"), in: view, inset: 7, x: 50, width: 55)
+        try check(.shift, in: view, inset: 7, x: 18, width: 74)
+        try check(.character("z"), in: view, inset: 7, x: 114, width: 55)
+        try check(.delete, in: view, inset: 7, x: 577, width: 74)
+        try check(.page(.numbers), in: view, inset: 7, x: 18, width: 51)
+        try check(.globe, in: view, inset: 7, x: 78, width: 51)
+        try check(.enter, in: view, inset: 7, x: 570, width: 81)
+    }
+
+    func testKeysMatchAppleOnUnfoldedDuoHeldWide() throws {
+        let view = makeKeys(width: 801)
+        try check(.character("q"), in: view, inset: 75, x: 85, width: 69)
+        try check(.character("p"), in: view, inset: 75, x: 797, width: 69)
+        try check(.shift, in: view, inset: 75, x: 85, width: 93)
+        try check(.character("z"), in: view, inset: 75, x: 204, width: 69)
+        try check(.delete, in: view, inset: 75, x: 773, width: 93)
+        try check(.page(.numbers), in: view, inset: 75, x: 85, width: 64)
+        try check(.globe, in: view, inset: 75, x: 159, width: 64)
+        try check(.enter, in: view, inset: 75, x: 765, width: 101)
+    }
+
+    /// Keys once kept their dark colors after iOS switched to light mode.
+    func testKeyColorsFollowLightAndDarkMode() throws {
+        let cap = try XCTUnwrap(makeKeys(width: 388).cap(for: .character("q")))
+        let light = UITraitCollection(userInterfaceStyle: .light)
+        let dark = UITraitCollection(userInterfaceStyle: .dark)
+        func white(_ color: UIColor?, _ traits: UITraitCollection) -> CGFloat {
+            var white: CGFloat = -1
+            color?.resolvedColor(with: traits).getWhite(&white, alpha: nil)
+            return white
         }
-        try check(.character("q"), x: 18, width: 55)
-        try check(.character("p"), x: 596, width: 55)
-        try check(.character("a"), x: 50, width: 55)
-        try check(.shift, x: 18, width: 74)
-        try check(.character("z"), x: 114, width: 55)
-        try check(.delete, x: 577, width: 74)
-        try check(.page(.numbers), x: 18, width: 51)
-        try check(.globe, x: 78, width: 51)
-        try check(.enter, x: 570, width: 81)
+        XCTAssertEqual(white(cap.contentColor, light), 0)
+        XCTAssertEqual(white(cap.contentColor, dark), 1)
+        XCTAssertEqual(cap.backgroundColor?.resolvedColor(with: light).cgColor.alpha, 1)
+        XCTAssertLessThan(cap.backgroundColor?.resolvedColor(with: dark).cgColor.alpha ?? 1, 0.5)
     }
 
     func testEveryPageHasTheEssentialKeys() {

@@ -106,23 +106,21 @@ final class KeyboardViewController: UIInputViewController {
     }
 
     private func applyFieldStyle() {
-        keys.isDark = textDocumentProxy.keyboardAppearance == .dark || traitCollection.userInterfaceStyle == .dark
-        toolbar.overrideUserInterfaceStyle = keys.isDark ? .dark : .light
         keys.extras = switch textDocumentProxy.keyboardType {
         case .emailAddress: ["@", "."]
         case .URL: ["/", "."]
         default: []
         }
-        keys.returnTitle = switch textDocumentProxy.returnKeyType {
-        case .go: "go"
-        case .search, .google, .yahoo: "search"
-        case .send: "send"
-        case .next: "next"
-        case .done: "done"
-        case .join: "join"
-        case .route: "route"
-        case .continue: "continue"
-        default: "return"
+        keys.returnKey = switch textDocumentProxy.returnKeyType {
+        case .search, .google, .yahoo: ReturnKey(title: "search", symbol: "magnifyingglass", isAction: true)
+        case .go: ReturnKey(title: "go", isAction: true)
+        case .send: ReturnKey(title: "send", isAction: true)
+        case .done: ReturnKey(title: "done", isAction: true)
+        case .join: ReturnKey(title: "join", isAction: true)
+        case .route: ReturnKey(title: "route", isAction: true)
+        case .next: ReturnKey(title: "next")
+        case .continue: ReturnKey(title: "continue")
+        default: .plain
         }
     }
 
