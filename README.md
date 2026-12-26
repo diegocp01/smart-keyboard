@@ -14,6 +14,8 @@ It shows which model is working, such as "Proofreading - GPT-6.3 Astra low /fast
 
 You need a Mac with Xcode 16 or later, an iPhone on iOS 17 or later, and an [OpenAI API key](https://platform.openai.com/api-keys).
 
+On an iPhone Duo, use Xcode 27.1 or later. iOS only gives apps the full screen there when they are built with it.
+
 1. Clone the repo and create your private key file:
 
    ```sh
